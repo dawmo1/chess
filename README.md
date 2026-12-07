@@ -2,7 +2,7 @@
 
 Free, open-source chess you can play with friends in the browser. No accounts, no server to run.
 
-**Play:** https://dawmo1.github.io/chess-with-friends/
+**Play:** https://dawmo1.github.io/chess/
 
 ## Features
 - **Play a friend online** — create a game, send the invite link, play in real time (peer-to-peer via WebRTC/PeerJS)
