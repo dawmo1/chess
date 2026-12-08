@@ -57,6 +57,7 @@ export function initPlay() {
   $('g-offer-yes').onclick = () => answerOffer(true);
   $('g-offer-no').onclick = () => answerOffer(false);
   $('btn-copy').onclick = copyInvite;
+  $('btn-copy-code').onclick = () => copyText($('invite-code').textContent, 'Room code copied');
   $('btn-share').onclick = async () => {
     try { await navigator.share({ title: 'Play chess with me!', text: 'Join my chess game on Knight Club', url: $('invite-link').value }); }
     catch { copyInvite(); }
@@ -563,23 +564,32 @@ function sendChat(text) {
 }
 
 /* ================================================================ ONLINE */
-function makePeer(id) { return new Peer(id ? PEER_PREFIX + id : undefined, { debug: 1 }); }
+const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ'; // no I or O (look like 1 and 0)
+function makeCode() { let c = ''; for (let i = 0; i < 4; i++) c += CODE_CHARS[Math.floor(Math.random() * CODE_CHARS.length)]; return c; }
+export const normCode = (c) => String(c || '').trim().toUpperCase().replace(/[^A-Z0-9]/g, '');
+function peerId(code) { return PEER_PREFIX + code.toLowerCase(); }
+function makePeer(code) { return new Peer(code ? peerId(code) : undefined, { debug: 1 }); }
 function setConn(t) { $('g-conn').innerHTML = t; }
 function send(msg) { if (G.conn && G.conn.open) G.conn.send(msg); }
-function copyInvite() {
-  const v = $('invite-link').value;
-  navigator.clipboard?.writeText(v).then(() => toast('Link copied — send it to your friend!'), () => { $('invite-link').select(); document.execCommand('copy'); toast('Link copied'); });
+function copyText(v, msg) {
+  navigator.clipboard?.writeText(v).then(() => toast(msg), () => toast('Copy failed — select it and copy manually'));
+}
+function copyInvite() { copyText($('invite-link').value, 'Link copied — send it to your friend!'); }
+function showInvite(code) {
+  $('invite-code').textContent = code;
+  $('invite-link').value = `${location.origin}${location.pathname}?join=${code}`;
 }
 
 export function createOnline({ color, time, inc }) {
   if (color === 'random') color = Math.random() < 0.5 ? 'w' : 'b';
-  const id = Math.random().toString(36).slice(2, 10);
-  sessionStorage.setItem('kc-host-' + id, JSON.stringify({ hostColor: color, time, inc, moves: [], clocks: null, result: null, gid: uid() }));
+  const id = makeCode();
+  sessionStorage.setItem('kc-host-' + id, JSON.stringify({ hostColor: color, time, inc, moves: [], clocks: null, result: null, gid: uid(), fresh: true }));
   history.replaceState(null, '', `?host=${id}#/game`);
   startHost(id);
 }
 
 export function startHost(id) {
+  id = normCode(id);
   const saved = JSON.parse(sessionStorage.getItem('kc-host-' + id) || 'null');
   if (!saved) { toast('That game was created in another tab or browser.'); history.replaceState(null, '', location.pathname + '#/play'); return false; }
   G.role = 'host';
@@ -591,7 +601,7 @@ export function startHost(id) {
   if (saved.clocks) G.clocks = saved.clocks;
   G.result = saved.result;
   setPlayersOnline();
-  $('invite-link').value = `${location.origin}${location.pathname}?join=${id}`;
+  showInvite(id);
   setupChrome();
   setConn('⏳ Starting…');
   update();
@@ -600,13 +610,26 @@ export function startHost(id) {
   const open = (attempt = 0) => {
     const peer = makePeer(id);
     G.peer = peer;
-    peer.on('open', () => setConn(G.connected ? '🟢 Connected' : '⏳ Waiting for opponent…'));
+    peer.on('open', () => {
+      setConn(G.connected ? '🟢 Connected' : '⏳ Waiting for opponent…');
+      if (saved.fresh) { saved.fresh = false; saveHost(); }
+    });
     peer.on('connection', (conn) => {
       if (G.conn && G.conn.open) { conn.on('open', () => { conn.send({ type: 'full' }); setTimeout(() => conn.close(), 500); }); return; }
       attachConn(conn);
     });
     peer.on('error', (err) => {
-      if (err.type === 'unavailable-id' && attempt < 15) { setConn('⏳ Reconnecting…'); peer.destroy(); setTimeout(() => open(attempt + 1), 3000); }
+      if (err.type === 'unavailable-id' && saved.fresh) {
+        // Brand-new room and someone else is using this code: pick another one.
+        peer.destroy();
+        sessionStorage.removeItem('kc-host-' + id);
+        id = makeCode();
+        G.gameId = id;
+        sessionStorage.setItem('kc-host-' + id, JSON.stringify(saved));
+        history.replaceState(null, '', `?host=${id}#/game`);
+        showInvite(id);
+        open(attempt);
+      } else if (err.type === 'unavailable-id' && attempt < 15) { setConn('⏳ Reconnecting…'); peer.destroy(); setTimeout(() => open(attempt + 1), 3000); }
       else if (['network', 'server-error', 'socket-error', 'socket-closed'].includes(err.type)) { setConn('⚠️ Connection problem — retrying…'); setTimeout(() => { if (!peer.destroyed) peer.reconnect(); }, 3000); }
       else console.warn(err);
     });
@@ -617,6 +640,7 @@ export function startHost(id) {
 }
 
 export function startGuest(id) {
+  id = normCode(id);
   G.role = 'guest';
   G.gameId = id;
   resetGame({ mode: 'online', myColor: 'b' });
@@ -629,7 +653,7 @@ export function startGuest(id) {
   G.peer = peer;
   const connect = () => {
     if (G.connected || peer.destroyed) return;
-    attachConn(peer.connect(PEER_PREFIX + id, { reliable: true }));
+    attachConn(peer.connect(peerId(id), { reliable: true }));
     setTimeout(connect, 6000);
   };
   peer.on('open', connect);
@@ -666,7 +690,7 @@ function attachConn(conn) {
     chatSys('Opponent disconnected.');
     update();
     if (G.role === 'guest') setTimeout(() => {
-      if (!G.connected && G.peer && !G.peer.destroyed) attachConn(G.peer.connect(PEER_PREFIX + G.gameId, { reliable: true }));
+      if (!G.connected && G.peer && !G.peer.destroyed) attachConn(G.peer.connect(peerId(G.gameId), { reliable: true }));
     }, 2000);
   });
 }

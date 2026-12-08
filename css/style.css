@@ -447,3 +447,12 @@ textarea.input { resize: vertical; font-family: ui-monospace, Consolas, monospac
   .bot-grid { grid-template-columns: repeat(3, 1fr); }
   .avatar { width: 34px; height: 34px; }
 }
+
+/* room codes */
+.room-code-row { display: flex; align-items: center; gap: 10px; }
+.room-code { flex: 1; font-size: 2.4rem; font-weight: 900; letter-spacing: .35em; text-align: center; background: #1e1d1a; border-radius: 8px; padding: 6px 0 6px .35em; font-family: ui-monospace, Consolas, monospace; user-select: all; }
+.join-row { display: flex; gap: 8px; }
+.join-row .btn { padding-left: 22px; padding-right: 22px; }
+.code-input { text-transform: uppercase; letter-spacing: .3em; font-weight: 800; font-size: 1.3rem; text-align: center; font-family: ui-monospace, Consolas, monospace; }
+.code-input::placeholder { letter-spacing: .1em; font-weight: 600; font-size: 1rem; }
+.home-join { margin: -4px 0 14px; }

@@ -2,7 +2,7 @@ import { Chess } from '../vendor/chess.js';
 import { settings, saveSettings, profile, saveProfile, THEMES, games, deleteGame, myName } from './store.js';
 import { Board } from './board.js';
 import { $, esc, toast, timeAgo, confirmBox } from './ui.js';
-import { initPlay, startBot, startLocal, createOnline, startHost, startGuest, onShow as onShowGame, hasActiveGame, G, BOTS } from './play.js';
+import { initPlay, startBot, startLocal, createOnline, startHost, startGuest, normCode, onShow as onShowGame, hasActiveGame, G, BOTS } from './play.js';
 import { initPuzzles, showPuzzles } from './puzzles.js';
 import { initAnalysis, showAnalysis, leaveAnalysis, CLS } from './analysis.js';
 
@@ -44,6 +44,18 @@ function init() {
     createOnline({ color: setupColor, time, inc });
     route();
   };
+
+  // join with a room code
+  for (const [formId, inputId] of [['join-form', 'join-code'], ['home-join-form', 'home-join-code']]) {
+    const input = $(inputId);
+    input.oninput = () => { input.value = normCode(input.value).slice(0, 4); };
+    $(formId).onsubmit = (e) => {
+      e.preventDefault();
+      const code = normCode(input.value);
+      if (code.length !== 4) { toast('Room codes are 4 letters'); input.focus(); return; }
+      location.href = `${location.pathname}?join=${code}#/game`;
+    };
+  }
 
   // bots
   renderBots();

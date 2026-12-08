@@ -32,7 +32,8 @@
           <div class="hero-text">
             <h1>Play Chess Online<br /><span>with your friends</span></h1>
             <div class="hero-stats" id="hero-stats"></div>
-            <a class="big-btn primary" href="#/play"><i>⚡</i><div><b>Play Online</b><small>Invite a friend with a link</small></div></a>
+            <a class="big-btn primary" href="#/play"><i>⚡</i><div><b>Play a Friend</b><small>Create a room and share the code</small></div></a>
+            <form class="join-row home-join" id="home-join-form"><input class="input code-input" id="home-join-code" maxlength="4" placeholder="Room code" autocomplete="off" autocapitalize="characters" spellcheck="false" /><button class="btn primary">Join</button></form>
             <a class="big-btn" href="#/bots"><i>🤖</i><div><b>Play Bots</b><small>Challenge a personality</small></div></a>
             <a class="big-btn" href="#/puzzles"><i>🧩</i><div><b>Solve Puzzles</b><small>Sharpen your tactics</small></div></a>
           </div>
@@ -54,7 +55,7 @@
         <div class="setup-board" id="setup-board"></div>
         <div class="setup-panel panel">
           <h2>♟ Play a friend</h2>
-          <p class="muted">Create a game and send the link. Your friend clicks it and the game starts — no accounts needed.</p>
+          <p class="muted">Create a room and give your friend the 4-letter code. No accounts needed.</p>
           <label class="field-label">Time control</label>
           <div class="tc-grid" id="tc-grid"></div>
           <label class="field-label">I play as</label>
@@ -65,7 +66,9 @@
           </div>
           <label class="field-label">Your name</label>
           <input id="setup-name" class="input" maxlength="20" placeholder="Guest" />
-          <button class="btn primary xl" id="btn-create">Create Challenge Link</button>
+          <button class="btn primary xl" id="btn-create">Create Room</button>
+          <div class="or">have a code from a friend?</div>
+          <form class="join-row" id="join-form"><input class="input code-input" id="join-code" maxlength="4" placeholder="ABCD" autocomplete="off" autocapitalize="characters" spellcheck="false" /><button class="btn primary">Join</button></form>
           <div class="or">or</div>
           <a class="btn" href="#/play/local">👥 Pass &amp; Play on this device</a>
           <a class="btn" href="#/bots">🤖 Play a Bot</a>
@@ -111,9 +114,11 @@
           </div>
           <div class="tab-body" data-tab="moves">
             <div class="invite hidden" id="invite-box">
-              <h3>Challenge link</h3>
-              <p class="muted small">Send this to your friend. The game starts when they open it.</p>
-              <div class="row"><input class="input" id="invite-link" readonly /><button class="btn sm primary" id="btn-copy">Copy</button></div>
+              <h3>Room code</h3>
+              <p class="muted small">Tell your friend this code. They tap <b>Join with code</b> and type it in.</p>
+              <div class="room-code-row"><div class="room-code" id="invite-code">----</div><button class="btn sm primary" id="btn-copy-code">Copy</button></div>
+              <p class="muted small">Or send them the link:</p>
+              <div class="row"><input class="input" id="invite-link" readonly /><button class="btn sm" id="btn-copy">Copy</button></div>
               <button class="btn sm" id="btn-share">Share…</button>
             </div>
             <div class="opening" id="g-opening"></div>
